@@ -13,7 +13,7 @@
 :root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#4f46e5;--acc:#f59e0b;--ok:#16a34a;--bad:#dc2626;--r:14px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,sans-serif}
-header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 20px}
+header{background:linear-gradient(90deg,#0f172a,#1e1b4b);border-bottom:3px solid var(--acc);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 20px}
 header h1{font-size:17px;margin:0;font-weight:700}
 nav{display:flex;gap:4px;margin-left:auto}
 nav button{background:none;border:0;color:#94a3b8;padding:8px 16px;border-radius:10px;font-weight:600}
@@ -60,10 +60,10 @@ dialog h2{margin:0;padding:16px 20px;font-size:18px;border-bottom:1px solid var(
 .row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}.row input{flex:1;min-width:200px}.row button{white-space:nowrap}
 .tag{background:#fee2e2;color:var(--bad);border-radius:20px;padding:2px 8px;font-size:12px}
 .canc td{color:var(--mut);text-decoration:line-through}
-#ticket{display:none}
+.qk{display:flex;gap:8px;flex-wrap:wrap}.qk button{flex:1;padding:8px}.lg{max-width:200px;max-height:90px;background:#fff;border:1px dashed var(--line);border-radius:10px;padding:6px;vertical-align:middle}.chip{transition:.15s}.chip[id]:hover{transform:translateY(-2px)}#ticket{display:none}
 @media print{@page{size:80mm auto;margin:0}body>*:not(#ticket){display:none!important}
 #ticket{display:block;width:72mm;margin:0 auto;padding:2mm 0 6mm;color:#000;font:12px/1.3 Consolas,monospace}
-#ticket .c{text-align:center}#ticket .l{border-top:1px dashed #000;margin:5px 0}
+#ticket .c{text-align:center}#ticket img{display:block;margin:0 auto 4px;max-width:70%}#ticket .l{border-top:1px dashed #000;margin:5px 0}
 #ticket .r{display:flex;justify-content:space-between;gap:6px}#ticket .t{font-size:16px;font-weight:700}}
 </style>
 </head>
@@ -82,7 +82,7 @@ dialog h2{margin:0;padding:16px 20px;font-size:18px;border-bottom:1px solid var(
 </header>
 <main>
   <section id="v-venta">
-    <div class="chips"><div class="chip">Ventas hoy<b id="stV">–</b></div><div class="chip">Total hoy<b id="stT">–</b></div><div class="chip">Piezas por surtir<b id="stB">–</b></div></div>
+    <div class="chips"><div class="chip">Ventas hoy<b id="stV">–</b></div><div class="chip">Total hoy<b id="stT">–</b></div><div class="chip" id="chB" style="cursor:pointer" title="Ver piezas por surtir">Piezas por surtir<b id="stB">–</b></div></div>
     <div class="grid">
       <div>
         <div class="scan"><input id="q" autocomplete="off" placeholder="Escanea o busca por nombre, marca o vehículo"><div id="sug" class="sug" hidden></div></div>
@@ -116,7 +116,7 @@ dialog h2{margin:0;padding:16px 20px;font-size:18px;border-bottom:1px solid var(
       <label>RFC (opcional)<input id="k_rfc"></label><label>Mensaje al pie del ticket<input id="k_pie"></label>
       <label>Nombre de esta caja<input id="k_caja" placeholder="Ej. Caja 2"></label>
       <label>Esta computadora es<select id="k_rol"><option value="principal">Principal (administra)</option><option value="caja">Caja (solo vende)</option></select></label>
-      <div class="acc"><button class="s" id="bSalir">Cerrar sesión</button><button id="bGuardaCfg">Guardar</button></div>
+      <label class="w">Logo del ticket (se vuelve blanco y negro)<input type="file" id="k_logo" accept="image/*"></label><div class="w" id="lgBox"></div><div class="acc"><button class="s" id="bSalir">Cerrar sesión</button><button id="bGuardaCfg">Guardar</button></div>
       <div id="kMsg" class="msg w"></div></div></div>
   </section>
 </main>
@@ -133,7 +133,7 @@ dialog h2{margin:0;padding:16px 20px;font-size:18px;border-bottom:1px solid var(
 <dialog id="dC"><h2>Cobrar</h2><div class="f">
   <div class="bt w" id="cTot"></div>
   <label class="w">Forma de pago<select id="c_met"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label>
-  <label class="w">Paga con<input id="c_pago" type="number" step="0.01" min="0"></label>
+  <label class="w">Paga con<input id="c_pago" type="number" step="0.01" min="0"></label><div class="qk w" id="qk"></div>
   <div class="cam w" id="cCam"></div><div id="cErr" class="msg bad w"></div>
   <div class="acc"><button class="s" id="cCan">Cancelar</button><button id="cOk">Cobrar e imprimir</button></div></div></dialog>
 <div id="ticket"></div>
@@ -252,8 +252,8 @@ $('desc').oninput=()=>{desc=Math.max(0,Number($('desc').value)||0);pintaCarrito(
 $('bVaciar').onclick=()=>{if(carrito.length&&!confirm('¿Vaciar la venta actual?'))return;carrito=[];desc=0;$('desc').value=0;pintaCarrito();say('vMsg');foco()};
 
 const calcCam=()=>{const f=(Number($('c_pago').value)||0)<totalF();$('cCam').textContent=f?'':'Cambio: '+money(Number($('c_pago').value)-totalF());$('cOk').disabled=f};
-$('bCobrar').onclick=()=>{say('cErr');$('cTot').textContent=money(totalF());$('c_pago').value=totalF();calcCam();$('dC').showModal();$('c_pago').select()};
-$('c_pago').oninput=calcCam;$('cCan').onclick=()=>$('dC').close();$('dC').onclose=foco;
+$('bCobrar').onclick=()=>{say('cErr');$('qk').innerHTML='<button class="s" data-m="0">Exacto</button>'+[50,100,200,500,1000].filter(m=>m>=totalF()).slice(0,4).map(m=>`<button class="s" data-m="${m}">${money(m)}</button>`).join('');$('cTot').textContent=money(totalF());$('c_pago').value=totalF();calcCam();$('dC').showModal();$('c_pago').select()};
+$('c_pago').oninput=calcCam;$('qk').onclick=e=>{if(e.target.dataset.m===undefined)return;$('c_pago').value=Number(e.target.dataset.m)||totalF();calcCam();$('c_pago').focus()};$('cCan').onclick=()=>$('dC').close();$('dC').onclose=foco;
 $('c_pago').onkeydown=e=>{if(e.key==='Enter'&&!$('cOk').disabled)$('cOk').click()};
 $('cOk').onclick=async()=>{
   $('cOk').disabled=true;
@@ -273,13 +273,13 @@ $('bRei').onclick=async()=>{const {data}=await db.from('pv_ventas').select('id')
 /* ---------- Ticket (80 mm) ---------- */
 function imprime(v){
   const f=new Date(v.fecha).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});
-  $('ticket').innerHTML=`<div class="c"><b>${esc(CFG.nombre)}</b><br>${esc(CFG.dueno)}<br>${esc(CFG.direccion).replace(/\n/g,'<br>')}${CFG.rfc?'<br>RFC: '+esc(CFG.rfc):''}</div><div class="l"></div>
-  <div class="r"><span>Folio: ${String(v.id).padStart(6,'0')}</span><span>${f}</span></div><div>Pago: ${esc(v.metodo)}</div><div class="l"></div>
+  $('ticket').innerHTML=`${CFG.logo?`<img id="tkLogo" src="${CFG.logo}">`:''}<div class="c"><b>${esc(CFG.nombre)}</b><br>${esc(CFG.dueno)}<br>${esc(CFG.direccion).replace(/\n/g,'<br>')}${CFG.rfc?'<br>RFC: '+esc(CFG.rfc):''}</div><div class="l"></div>
+  <div class="r"><span>Folio: ${String(v.id).padStart(6,'0')}</span><span>${f}</span></div><div>Pago: ${esc(v.metodo)}${v.caja?' · '+esc(v.caja):''}</div><div class="l"></div>
   ${v.items.map(i=>`<div>${esc(i.nombre)}</div><div class="r"><span>${i.cantidad} x ${money(i.precio)}</span><span>${money(i.importe)}</span></div>`).join('')}<div class="l"></div>
   ${v.descuento>0?`<div class="r"><span>Descuento</span><span>-${money(v.descuento)}</span></div>`:''}
   <div class="r t"><span>TOTAL</span><span>${money(v.total)}</span></div><div class="r"><span>Pago</span><span>${money(v.pago)}</span></div>
   <div class="r"><span>Cambio</span><span>${money(v.cambio)}</span></div><div class="l"></div><div class="c">${esc(CFG.pie)}</div>`;
-  setTimeout(()=>window.print(),150);
+  const im=$('tkLogo'),go=()=>setTimeout(()=>window.print(),150);im&&!im.complete?(im.onload=go,im.onerror=go):go();
 }
 
 /* ---------- Catálogo ---------- */
@@ -297,7 +297,7 @@ function pintaCat(){
   <td class="n">${money(p.precio)}</td><td class="n ${p.minimo>0&&p.existencia<=p.minimo?'low':''}">${p.existencia}</td><td><button class="s" data-e="${p.id}">Editar</button></td></tr>`).join('')+'</tbody></table>';
 }
 $('cq').oninput=()=>{clearTimeout(tc);say('cMsg');tc=setTimeout(cargaCat,250)};
-$('cBajo').onchange=cargaCat;
+$('cBajo').onchange=cargaCat;$('chB').onclick=()=>{$('cBajo').checked=true;ir('catalogo')};
 $('cq').onkeydown=async e=>{if(e.key!=='Enter')return;const c=$('cq').value.trim();if(!c)return;
   const {data}=await db.from('pv_productos').select('*').eq('codigo',c).maybeSingle();
   if(data){lista=[data];pintaCat();beep(1)}else{beep(0);say('cMsg','Código nuevo. Captura los datos.','bad');abre({codigo:c})}};
@@ -365,7 +365,17 @@ $('histo').onclick=async e=>{const d=e.target.dataset;
   if(d.c&&confirm('¿Cancelar esta venta? Las piezas regresan a la existencia.')){const {error}=await db.rpc('pv_cancelar_venta',{vid:Number(d.c)});error?say('hMsg',error.message,'bad'):cargaHisto()}};
 
 /* ---------- Ajustes ---------- */
-function pintaCfg(){['nombre','dueno','direccion','rfc','pie'].forEach(k=>$('k_'+k).value=CFG[k]||'');$('k_caja').value=CAJA();$('k_rol').value=ROL()}
+function pintaCfg(){['nombre','dueno','direccion','rfc','pie'].forEach(k=>$('k_'+k).value=CFG[k]||'');$('k_caja').value=CAJA();$('k_rol').value=ROL();pintaLogo()}
+const pintaLogo=()=>{$('lgBox').innerHTML=CFG.logo?'<img class="lg" src="'+CFG.logo+'"> <button class="d" id="lgQuita" type="button">Quitar logo</button>':'<small>Sin logo. Sube una imagen; mientras más simple y con buen contraste, mejor se imprime.</small>'};
+$('k_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});
+  const w=Math.min(384,im.width),h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4){const g=d.data[i]*.3+d.data[i+1]*.59+d.data[i+2]*.11>150?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=g}
+  x.putImageData(d,0,0);CFG.logo=c.toDataURL('image/png');
+  const {error}=await db.from('pv_config').upsert({k:'logo',v:CFG.logo},{onConflict:'k'});
+  pintaLogo();error?say('kMsg',error.message,'bad'):say('kMsg','Logo guardado. Saldrá en los tickets de todas las cajas.','ok');e.target.value=''};
+$('lgBox').onclick=async e=>{if(e.target.id!=='lgQuita')return;CFG.logo='';await db.from('pv_config').upsert({k:'logo',v:''},{onConflict:'k'});pintaLogo()};
 $('bGuardaCfg').onclick=async()=>{
   const ks=['nombre','dueno','direccion','rfc','pie'];ks.forEach(k=>CFG[k]=$('k_'+k).value);
   const {error}=await db.from('pv_config').upsert(ks.map(k=>({k,v:CFG[k]})),{onConflict:'k'});
